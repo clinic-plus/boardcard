@@ -18,3 +18,4 @@
 @media(prefers-reduced-motion:reduce){.rvb,.rvbody{transition:none}}
 .rvbody .kpi b{font-size:24px}.rvwrap .rvtip{top:-6px}
 .rvf{display:flex;gap:8px;margin:0 0 12px}.rvf .in{flex:1;margin:0!important;min-width:0}
+html,body{overscroll-behavior-y:contain}
