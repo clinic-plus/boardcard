@@ -20,3 +20,5 @@
 .rvf{display:flex;gap:8px;margin:0 0 12px}.rvf .in{flex:1;margin:0!important;min-width:0}
 html,body{overscroll-behavior-y:contain}
 .nofx .kpi,.nofx .item,.nofx .row,.nofx .panel,.nofx .sec,.nofx .sum,.nofx .row .bar i{animation:none!important}
+
+.drg{flex:none;width:44px;height:56px;display:grid;place-items:center;font-size:24px;color:var(--muted);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.mvon .acts2{display:none}.item.dragging{position:relative;z-index:5;transform:scale(1.02);box-shadow:0 18px 40px -14px rgba(20,60,130,.6);animation:none}
