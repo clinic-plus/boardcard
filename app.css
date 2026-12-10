@@ -254,6 +254,6 @@ html.drwon,html.drwon body{overflow:hidden}
 .abx{border-color:rgba(251,113,133,.35);background:rgba(251,113,133,.09)}.abd summary b{color:#e11d48}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .abd summary b{color:#fb7185}}:root[data-theme=dark] .abd summary b{color:#fb7185}
 
-.btn.wa-btn{background:#25D366;color:#fff;border-color:rgba(255,255,255,.3);text-decoration:none;text-align:center;display:block;box-shadow:0 10px 22px -10px rgba(37,211,102,.7),inset 0 1px rgba(255,255,255,.4)}
+.btn.wa-btn{background:#25D366;color:#fff;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-decoration:none;text-align:center;display:flex}.btn.wa-btn:active{filter:brightness(.94);box-shadow:none}
 
 .owner{margin:18px 0 6px;text-align:center;font-size:12px;color:var(--muted)}.owner b{color:var(--ink);font-weight:700;letter-spacing:.3px}

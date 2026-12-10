@@ -210,6 +210,47 @@ async function img(req, env, url) {
 // A miss calls the ai-explain Edge Function with the student's own token and stores the answer.
 // The admin deletes the stored text (DELETE /api/ai?id=...) when a question is edited, so a stale explanation is never served.
 const QID_RE = /^[A-Za-z0-9_-]{1,100}$/;
+// Visitor (no account) explanations: free questions only. The stored text is served with no AI call; a miss goes to the
+// ai-explain Edge Function, which counts the visitor per device, per IP and site-wide (25 a day per device).
+const GK_RE = /^[A-Za-z0-9_-]{8,64}$/;
+async function aiGuest(req, env) {
+  if (await limitedBy(env.RLIP, 'ip:' + ipOf(req))) return json({ error: 'busy' }, 429);
+  let body;
+  try { body = await req.json(); } catch (e) { return json({ error: 'bad_json' }, 400); }
+  const qid = String((body && body.question_id) || '');
+  const gk = String((body && body.gk) || '');
+  if (!QID_RE.test(qid) || !GK_RE.test(gk)) return json({ error: 'bad_request' }, 400);
+  let free = false;
+  try {
+    const r = await fetch(SB + '/rest/v1/rpc/q_free', { method: 'POST', headers: rpcH(KEY), body: JSON.stringify({ p_id: qid }) });
+    if (r.ok) free = (await r.json()) === true;
+  } catch (e) {}
+  if (!free) return json({ error: 'subscribers_only' }, 403);
+  const key = 'ai/' + qid + '.json';
+  try {
+    const o = await env.USERDATA.get(key);
+    if (o) {
+      const j = await o.json();
+      if (j && typeof j.t === 'string' && j.t) return json({ text: j.t, cached: true, alt: false });
+    }
+  } catch (e) {}
+  let r;
+  try {
+    r = await fetch(SB + '/functions/v1/ai-explain', {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', 'x-guest-ip': ipOf(req) },
+      body: JSON.stringify({ question_id: qid, guest: gk })
+    });
+  } catch (e) { return json({ error: 'ai_failed' }, 502); }
+  let out = null;
+  try { out = await r.json(); } catch (e) {}
+  if (!out) return json({ error: 'ai_failed' }, 502);
+  if (r.ok && out.text && !out.alt) {
+    try { await env.USERDATA.put(key, JSON.stringify({ t: out.text, at: Date.now() }), { httpMetadata: { contentType: 'application/json' } }); } catch (e) {}
+  }
+  return json(out, r.status);
+}
+
 async function aiExplain(req, env, url) {
   if (req.method === 'DELETE') {
     if (!(await isAdmin(req, env))) return json({ error: 'forbidden' }, 403);
@@ -219,6 +260,8 @@ async function aiExplain(req, env, url) {
     return json({ ok: true });
   }
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  // no sign-in at all: a visitor, who may only ask about free questions
+  if (!bearer(req)) return await aiGuest(req, env);
   const me = await whoami(req, env);
   if (!me) return json({ error: 'unauthorized' }, 401);
   if (await limited(env, me.id)) return json({ error: 'busy' }, 429);
